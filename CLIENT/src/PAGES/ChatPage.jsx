@@ -630,6 +630,15 @@ const privateKey = await importPrivateKeyFromPem(privateKeyPem);
     }, 1000);
   }
 
+  const handleDraftKeyDown = async (event) => {
+    if (event.key !== 'Enter' || event.shiftKey) {
+      return;
+    }
+
+    event.preventDefault();
+    await handleSendMessage();
+  }
+
   return (
     <div className="min-h-[calc(100vh-80px)] bg-linear-to-br from-slate-950 via-slate-900 to-slate-950 px-4 pt-4">
       <div className="max-w-6xl mx-auto bg-slate-900/80 backdrop-blur-md border border-slate-800 shadow-2xl rounded-4xl overflow-hidden h-[calc(100vh-80px)]">
@@ -876,6 +885,7 @@ const privateKey = await importPrivateKeyFromPem(privateKeyPem);
                         type="text"
                         value={draftMessage}
                         onChange={(e) => handleDraftChange(e)}
+                        onKeyDown={handleDraftKeyDown}
                         placeholder="Type a message..."
                         className="flex-1 bg-transparent text-slate-100 placeholder-slate-500 focus:outline-none"
                       />

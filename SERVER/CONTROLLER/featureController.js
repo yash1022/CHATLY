@@ -1,26 +1,51 @@
 import User from "../MODEL/Users.js";
 import Message from "../MODEL/Message.js";
 import ConversationKey from "../MODEL/ConversationKey.js";
+import {redisClient} from "../service/redis.js";
+
+
 
 
 export const getAllUsers = async(req, res)=>{
 
     try{
 
-       // FIND ALL USERS IN CURRENT USER'S CONTACTS ARRAY INCLUDE ONLY _ID , NAME , USERNAME , BIO , PPURL
+         const id = req.user?._id;
+         const contactIds = Array.isArray(req.user?.contacts) ? req.user.contacts : [];
+         const key = `all_users:${id}`
 
-         const users = await User.find({_id:{$in:req.user.contacts}},{_id:1,name:1,username:1,bio:1,ppurl:1,publicKey:1});
-         res.json(users);
+         try {
+            const cachedUsers = await redisClient.get(key);
 
-         
-           
+            if(cachedUsers)
+            {
+               console.log("USING CACHED DATA FOR USER:", id);
+               return res.status(200).json(JSON.parse(cachedUsers));
+            }
+         } catch (cacheErr) {
+            console.warn("Redis unavailable for getAllUsers:", cacheErr.message);
+            return res.status(503).json({message: "Service unavailable. Please try again later."});
+         }
+
+         const users = await User.find(
+            {_id:{$in:contactIds}},
+            {_id:1,name:1,username:1,bio:1,ppUrl:1,publicKey:1}
+         ).lean();
+
+            try {
+                await redisClient.setEx(key, 4000, JSON.stringify(users));
+            } catch (cacheErr) {
+            console.warn("Unable to cache getAllUsers results:", cacheErr.message);
+         }
+
+         return res.status(200).json(users);
 
     }
     catch(err)
     {
+        console.error("Error in getAllUsers:", err);
         res.status(500).json({message:'Server error'});
     }
-
 }
 
 export const getMessagesBetweenUsers = async(req,res)=>{
@@ -128,9 +153,24 @@ export const addToContacts = async(req,res)=>{
 
         })
 
+        //CACHE INVALIDATION FOR BOTH USERS
+
+        await redisClient.del(`all_users:${senderId}`);
+      
+
+
+
+
+
+
+
+
         await User.findByIdAndUpdate(contactId,{
             $addToSet:{contacts:senderId}
         })
+
+        await redisClient.del(`all_users:${contactId}`);
+
 
         // SET CONVERSTATION KEY ISUSED TO TRUE IF EXISTS
 
@@ -150,7 +190,7 @@ export const addToContacts = async(req,res)=>{
 
         console.log("CONTACT ADDED TO CONTACTS LIST");
 
-        res.json({message:"CONTACT ADDED SUCCESSFULLY"});
+        return res.status(200).json({message:"CONTACT ADDED SUCCESSFULLY"});
 
 
 
