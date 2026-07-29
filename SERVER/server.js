@@ -13,11 +13,14 @@ import initSocket from './SOCKET/socket_init.js';
 import exchangeRoutes from './ROUTES/exchangeRoutes.js';
 import { User } from './MODEL/Users.js';
 import ConversationKey from './MODEL/ConversationKey.js';
+import { connectRedis } from './service/redis.js';
+import dns from 'dns';
+
+dns.setServers(['8.8.8.8', '8.8.4.4']);
 
 
-
-// Connect to the database
-connectDB();
+await connectDB();
+await connectRedis();
 
 
 const app = express();
