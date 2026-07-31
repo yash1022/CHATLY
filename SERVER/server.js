@@ -45,6 +45,10 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 initSocket(server);
 
+app.get('/ci-check', (req, res) => {
+  return res.status(200).json({ message: 'CI check route is working' });
+});
+
 app.use('/auth', authRoutes);
 app.use('/feature',authMiddleware, featureRoutes);
 app.use('/exchange', authMiddleware, exchangeRoutes);
