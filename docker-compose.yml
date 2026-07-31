@@ -1,5 +1,18 @@
-
 services:
+  server:
+    build: ./SERVER
+    image: yashsingh989/chatly:latest
+    container_name: chatly-server
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./SERVER/.env
+    depends_on:
+      - redis
+    networks:
+      - chatapp-net
+
   redis:
     image: redis:latest
     container_name: chatly-redis
@@ -8,7 +21,12 @@ services:
     volumes:
       - redis_data:/data
     restart: unless-stopped
+    networks:
+      - chatapp-net
 
 volumes:
   redis_data:
 
+networks:
+  chatapp-net:
+    driver: bridge
