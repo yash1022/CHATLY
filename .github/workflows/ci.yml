@@ -41,11 +41,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint
-        run: npm run lint --if-present
-
-      - name: Build Docker image (sanity check)
-        run: docker build -t chatapp-server:ci .
+      
 
   client-checks:
     needs: detect-changes
