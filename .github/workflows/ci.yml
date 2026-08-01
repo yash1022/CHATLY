@@ -2,43 +2,76 @@ name: CI
 
 on:
   pull_request:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
-  build-and-check:
+  detect-changes:
     runs-on: ubuntu-latest
-
+    outputs:
+      server: ${{ steps.filter.outputs.server }}
+      client: ${{ steps.filter.outputs.client }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            server:
+              - 'SERVER/**'
+            client:
+              - 'CLIENT/**'
 
-      - name: Setup Node.js
+  server-checks:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./SERVER
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
-          cache-dependency-path: |
-            CLIENT/package-lock.json
-            SERVER/package-lock.json
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: SERVER/package-lock.json
 
-      - name: Install client dependencies
-        working-directory: CLIENT
+      - name: Install dependencies
         run: npm ci
 
-      - name: Lint client
-        working-directory: CLIENT
-        run: npm run lint
+      - name: Lint
+        run: npm run lint --if-present
 
-      - name: Build client
-        working-directory: CLIENT
-        run: npm run build
+      - name: Run tests
+        run: npm test --if-present
 
-      - name: Install server dependencies
-        working-directory: SERVER
+      - name: Build Docker image (sanity check)
+        run: docker build -t chatapp-server:ci .
+
+  client-checks:
+    needs: detect-changes
+    if: needs.detect-changes.outputs.client == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./CLIENT
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: CLIENT/package-lock.json
+
+      - name: Install dependencies
         run: npm ci
 
-      - name: Check server syntax
-        working-directory: SERVER
-        run: node --check server.js
+      - name: Lint
+        run: npm run lint --if-present
 
+      - name: Build
+        run: npm run build --if-present
