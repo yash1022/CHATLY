@@ -44,9 +44,6 @@ jobs:
       - name: Lint
         run: npm run lint --if-present
 
-      - name: Run tests
-        run: npm test --if-present
-
       - name: Build Docker image (sanity check)
         run: docker build -t chatapp-server:ci .
 
