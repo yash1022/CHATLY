@@ -46,7 +46,7 @@ app.use(cookieParser());
 initSocket(server);
 
 app.get('/cicheck', (req, res) => {
-  return res.status(200).json({ message: 'CI check route is working fine' });
+  return res.status(200).json({ message: 'CI check route is working correctly' });
 });
 
 app.use('/auth', authRoutes);
